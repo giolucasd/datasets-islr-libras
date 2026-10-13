@@ -25,13 +25,15 @@ class MetadataManager:
             if not item_dir.is_dir() or item_dir.name.startswith("."):
                 continue
 
-            match = re.match(r"^(\d+)_(.+)$", item_dir.name.strip())
+            match = re.match(r"^(\d+)_([\s\S]+)$", item_dir.name.strip())
             if not match:
                 continue
 
             item_id = int(match.group(1))
             gloss = match.group(2).strip()
-            item_type = "isolated" if item_id in ISOLATED_ITEM_IDS else "continuous"
+
+            if item_id not in ISOLATED_ITEM_IDS:
+                continue
 
             for informant_dir in item_dir.iterdir():
                 if not informant_dir.is_dir() or informant_dir.name.startswith("."):
@@ -47,7 +49,6 @@ class MetadataManager:
                                 "instance_id": instance_id,
                                 "item_id": item_id,
                                 "gloss": gloss,
-                                "item_type": item_type,
                                 "signer": signer,
                                 "file_path": str(file_path.relative_to(self.root)),
                             }
@@ -62,7 +63,6 @@ class MetadataManager:
 
     def get_metadata(
         self,
-        subset: str = "all",
         signers: Sequence[str] | None = None,
         split: str = "all",
         fold: int | None = None,
@@ -72,31 +72,37 @@ class MetadataManager:
         if df.empty:
             return df
 
-        # 1. Filter by subset ('isolated' or 'continuous')
-        if subset in ["isolated", "continuous"]:
-            df = df[df["item_type"] == subset]
-
-        # 2. Manual Signer Selection (Overrides CV split if provided)
+        # 1. Manual Signer Selection (Overrides CV split if provided)
         if signers is not None and len(signers) > 0:
             norm_signers = [
                 s if s.upper().startswith("INFORMANTE") else f"INFORMANTE {s}"
                 for s in signers
             ]
-            df = df[df["signer"].isin(norm_signers)]
+            return df[df["signer"].isin(norm_signers)].reset_index(drop=True)
+
+        # 2. Extract fold index if specified via split="fold_X"
+        active_fold = fold
+        if active_fold is None and split.startswith("fold_"):
+            try:
+                active_fold = int(split.split("_")[1])
+            except ValueError:
+                raise ValueError(
+                    f"Invalid split string '{split}'. Expected 'fold_0' through 'fold_4'."
+                )
 
         # 3. 5-Fold Stratified Cross Validation Scheme (3 Train : 1 Val : 1 Test)
-        elif fold is not None or split in ["train", "val", "test"]:
-            active_fold = fold if fold is not None else 0
-            if not (0 <= active_fold <= 4):
+        if active_fold is not None or split in ["train", "val", "test"]:
+            current_fold = active_fold if active_fold is not None else 0
+            if not (0 <= current_fold <= 4):
                 raise ValueError(
-                    f"Fold index must be between 0 and 4, got {active_fold}"
+                    f"Fold index must be between 0 and 4, got {current_fold}"
                 )
 
             all_signers = [f"INFORMANTE {i}" for i in range(1, 6)]
 
             # Deterministic rotation of signers across folds
-            test_signer = all_signers[(active_fold + 4) % 5]
-            val_signer = all_signers[(active_fold + 3) % 5]
+            test_signer = all_signers[(current_fold + 4) % 5]
+            val_signer = all_signers[(current_fold + 3) % 5]
             train_signers = [
                 s for s in all_signers if s not in (test_signer, val_signer)
             ]

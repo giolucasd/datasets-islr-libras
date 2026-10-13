@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "pandas", specifier = ">=3.0.6" }]
+requires-dist = [{ name = "pandas", specifier = ">=3.0.0" }]
 
 [[package]]
 name = "numpy"

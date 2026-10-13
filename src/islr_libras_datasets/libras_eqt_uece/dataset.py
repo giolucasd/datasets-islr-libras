@@ -19,8 +19,8 @@ class LibrasEQTBase(abc.ABC):
         self.config = config
         self.manager = MetadataManager(self.config.root)
 
-        # 1. Build full vocabulary across the subset to guarantee stable label mapping across train/val/test splits
-        full_df = self.manager.get_metadata(subset=self.config.subset)
+        # 1. Build full vocabulary across all isolated items to guarantee label mapping stability across splits
+        full_df = self.manager.get_metadata()
         self.labels: list[str] = sorted(full_df["gloss"].unique().tolist())
         self.label_to_index: dict[str, int] = {
             gloss: idx for idx, gloss in enumerate(self.labels)
@@ -31,7 +31,6 @@ class LibrasEQTBase(abc.ABC):
 
         # 2. Filter metadata based on split, fold, or explicit signers
         self.metadata: pd.DataFrame = self.manager.get_metadata(
-            subset=self.config.subset,
             signers=self.config.signers,
             split=self.config.split,
             fold=self.config.fold,
@@ -62,7 +61,7 @@ class LibrasEQTBase(abc.ABC):
 
 
 class LibrasEQTDataset(LibrasEQTBase):
-    """Default PyTorch dataset implementation for LIBRAS-EQT-UECE.
+    """Default dataset implementation for LIBRAS-EQT-UECE.
 
     Returns instance metadata, target, and absolute video path.
     """
@@ -79,6 +78,5 @@ class LibrasEQTDataset(LibrasEQTBase):
             "target": target,
             "gloss": row["gloss"],
             "item_id": row["item_id"],
-            "item_type": row["item_type"],
             "signer": row["signer"],
         }
