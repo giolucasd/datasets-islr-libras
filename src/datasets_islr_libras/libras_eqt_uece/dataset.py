@@ -4,8 +4,8 @@ from typing import Any
 
 import pandas as pd
 
-from islr_libras_datasets.libras_eqt_uece.config import LibrasEQTConfig
-from islr_libras_datasets.libras_eqt_uece.metadata import MetadataManager
+from datasets_islr_libras.libras_eqt_uece.config import LibrasEQTConfig
+from datasets_islr_libras.libras_eqt_uece.metadata import MetadataManager
 
 
 class LibrasEQTBase(abc.ABC):

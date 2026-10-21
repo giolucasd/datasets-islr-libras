@@ -1,4 +1,4 @@
-# islr-libras-datasets <!-- omit from toc -->
+# datasets-islr-libras <!-- omit from toc -->
 
 A modular Python library providing standardized data loading and metadata management for Brazilian Sign Language (LIBRAS) datasets focused on Isolated Sign Language Recognition (ISLR).
 
@@ -19,20 +19,20 @@ The package is built with a framework-agnostic architecture (pure Python and Pan
 Install using `pip`:
 
 ```bash
-pip install islr-libras-datasets
+pip install datasets-islr-libras
 
 ```
 
 Or using `uv`:
 
 ```bash
-uv add islr-libras-datasets
+uv add datasets-islr-libras
 
 ```
 
 ## 2. Supported Datasets
 
-`islr-libras-datasets` is designed to support multiple LIBRAS datasets under a standardized API. Currently supported datasets:
+`datasets-islr-libras` is designed to support multiple LIBRAS datasets under a standardized API. Currently supported datasets:
 
 ### 2.1. LIBRAS-EQT-UECE
 

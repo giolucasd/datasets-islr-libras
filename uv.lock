@@ -11,7 +11,7 @@ resolution-markers = [
 ]
 
 [[package]]
-name = "islr-libras-datasets"
+name = "datasets-islr-libras"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [

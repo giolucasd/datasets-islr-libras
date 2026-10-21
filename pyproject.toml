@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "islr-libras-datasets"
+name = "datasets-islr-libras"
 version = "0.1.0"
 description = "Lightweight data loading and metadata management library for LIBRAS datasets."
 readme = "README.md"
@@ -26,6 +26,6 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/giolucasd/islr-libras-datasets"
-Repository = "https://github.com/giolucasd/islr-libras-datasets"
-Issues = "https://github.com/giolucasd/islr-libras-datasets/issues"
+Homepage = "https://github.com/giolucasd/datasets-islr-libras"
+Repository = "https://github.com/giolucasd/datasets-islr-libras"
+Issues = "https://github.com/giolucasd/datasets-islr-libras/issues"
