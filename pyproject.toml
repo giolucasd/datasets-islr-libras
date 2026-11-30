@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "datasets-islr-libras"
-version = "0.2.0"
+version = "0.3.0"
 description = "Lightweight data loading and metadata management library for LIBRAS datasets."
 readme = "README.md"
 authors = [
