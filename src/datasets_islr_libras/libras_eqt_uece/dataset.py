@@ -17,7 +17,10 @@ class LibrasEQTBase(abc.ABC):
 
     def __init__(self, config: LibrasEQTConfig):
         self.config = config
-        self.manager = MetadataManager(self.config.root)
+        self.manager = MetadataManager(
+            self.config.root,
+            apply_exclusions=self.config.apply_exclusions,
+        )
 
         # 1. Build full vocabulary across all isolated items to guarantee label mapping stability across splits
         full_df = self.manager.get_metadata()
