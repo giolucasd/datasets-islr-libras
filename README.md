@@ -7,10 +7,12 @@ The package is built with a framework-agnostic architecture (pure Python and Pan
 - [1. Installation](#1-installation)
 - [2. Supported Datasets](#2-supported-datasets)
   - [2.1. LIBRAS-EQT-UECE](#21-libras-eqt-uece)
+    - [2.1.1. Exclusions and Known Data Properties](#211-exclusions-and-known-data-properties)
 - [3. Quick Start](#3-quick-start)
   - [3.1. Basic Dataset Loading](#31-basic-dataset-loading)
   - [3.2. 5-Fold Cross-Validation](#32-5-fold-cross-validation)
   - [3.3. Manual Signer Selection](#33-manual-signer-selection)
+  - [3.4. Disabling Exclusions](#34-disabling-exclusions)
 - [4. Configuration Reference (`LibrasEQTConfig`)](#4-configuration-reference-libraseqtconfig)
 - [5. References \& Papers](#5-references--papers)
 
@@ -36,10 +38,10 @@ uv add datasets-islr-libras
 
 ### 2.1. LIBRAS-EQT-UECE
 
-The **LIBRAS-EQT-UECE** dataset contains video recordings of LIBRAS signs recorded across 6 informants with 6 repetitions each. For isolated sign recognition, this library filters and standardizes **48 isolated sign classes** (single LIBRAS lexical items and distinct gestures).
+The **LIBRAS-EQT-UECE** dataset contains video recordings of LIBRAS signs performed by six signers. Each item was recorded by five of them, each performing six repetitions. Signer labels (`INFORMANTE 1`–`5`) are local to each item: the same label may correspond to different physical signers across items. For isolated sign recognition, this library filters and standardizes **48 isolated sign classes** (single LIBRAS lexical items and distinct gestures).
 
 * **Dataset Downloads**: Download the raw dataset directly from Zenodo at [https://zenodo.org/records/21398895](https://zenodo.org/records/21398895).
-* **Cross-Validation**: Includes built-in support for the per-sign 5-fold signer-stratified scheme (3 train signers : 1 validation signer : 1 test signer per fold).
+* **Cross-Validation**: Includes built-in support for a rotating 5-fold scheme over the per-item signer labels (3 train : 1 validation : 1 test per fold; each label is the test set exactly once). Since labels are item-local, this is a signer-label-held-out scheme, not a signer-independent one across items.
 
 Expected extracted directory layout:
 
@@ -55,12 +57,24 @@ LIBRAS-EQT-UECE/
 
 ```
 
+#### 2.1.1. Exclusions and Known Data Properties
+
+Since version `0.2.0`, the library drops by default the recordings listed in [`exclusions.py`](src/datasets_islr_libras/libras_eqt_uece/exclusions.py), so that all users train and evaluate on the same data without manually deleting files:
+
+| Item | Signer label | Files | Reason |
+| --- | --- | --- | --- |
+| `152_AVANÇAR` | `INFORMANTE 4` | `IMG_7013`–`IMG_7018` | This signer recorded two variants of the sign. The second one is performed by no other signer, so it cannot be learned from or evaluated across signers. |
+
+With the default exclusions the dataset has **1439** instances (1445 without them). To access the unfiltered data, see [3.4](#34-disabling-exclusions).
+
+Known property kept as released: item `155_URGÊNCIA` has 5 recordings (instead of 6) for `INFORMANTE 5`.
+
 ## 3. Quick Start
 
 ### 3.1. Basic Dataset Loading
 
 ```python
-from islr_libras_datasets.libras_eqt_uece import LibrasEQTConfig, LibrasEQTDataset
+from datasets_islr_libras.libras_eqt_uece import LibrasEQTConfig, LibrasEQTDataset
 
 # Initialize configuration for LIBRAS-EQT-UECE
 config = LibrasEQTConfig(
@@ -72,7 +86,7 @@ config = LibrasEQTConfig(
 # Instantiate dataset
 dataset = LibrasEQTDataset(config)
 
-print(f"Total instances: {len(dataset)}")
+print(f"Total instances: {len(dataset)}")  # 1439 with the default exclusions
 print(f"Total isolated classes: {len(dataset.labels)}")
 
 # Inspect a single sample
@@ -92,7 +106,7 @@ print(sample)
 
 ### 3.2. 5-Fold Cross-Validation
 
-Iterate through the 5-fold stratified cross-validation splits (rotating held-out per-item informants across train, validation, and test partitions):
+Iterate through the 5 rotating folds (the held-out per-item signer labels rotate across train, validation, and test partitions):
 
 ```python
 dataset_root = "/path/to/LIBRAS-EQT-UECE"
@@ -110,6 +124,16 @@ for fold in range(5):
 
 ```
 
+Fold composition and sizes (default exclusions):
+
+| Fold | Train labels | Val label | Test label | Train / Val / Test |
+| --- | --- | --- | --- | --- |
+| 0 | 1, 2, 3 | 4 | 5 | 864 / 288 / 287 |
+| 1 | 2, 3, 4 | 5 | 1 | 864 / 287 / 288 |
+| 2 | 3, 4, 5 | 1 | 2 | 863 / 288 / 288 |
+| 3 | 4, 5, 1 | 2 | 3 | 863 / 288 / 288 |
+| 4 | 5, 1, 2 | 3 | 4 | 863 / 288 / 288 |
+
 ### 3.3. Manual Signer Selection
 
 You can specify exact signers, overriding the cross-validation fold partition:
@@ -124,16 +148,29 @@ dataset = LibrasEQTDataset(config)
 
 ```
 
+### 3.4. Disabling Exclusions
+
+To access the unfiltered data, set `apply_exclusions=False`:
+
+```python
+config = LibrasEQTConfig(root="/path/to/LIBRAS-EQT-UECE", apply_exclusions=False)
+dataset = LibrasEQTDataset(config)
+print(len(dataset))  # 1445
+```
+
+Results obtained with different settings are not comparable; report which one you used.
+
 ## 4. Configuration Reference (`LibrasEQTConfig`)
 
 | Argument | Type | Default | Description |
 | --- | --- | --- | --- |
 | `root` | `str` | *Required* | Path to the dataset root directory. |
 | `split` | `str` | `"all"` | Partition selection: `"all"`, `"train"`, `"val"`, `"test"`, or `"fold_X"`. |
-| `fold` | `int` | `None` | `None` | Active fold index (`0` to `4`) for 5-fold cross-validation. |
-| `signers` | `Sequence[str]` | `None` | `None` | Explicit list of signers to include (e.g., `("1", "2")`). |
+| `fold` | `int \| None` | `None` | Active fold index (`0` to `4`) for the rotating 5-fold scheme. Defaults to `0` when `split` is `"train"`, `"val"` or `"test"`. |
+| `signers` | `Sequence[str] \| None` | `None` | Explicit list of signers to include (e.g., `("1", "2")`). Overrides fold/split signer selection. |
 | `target` | `str` | `"sign_index"` | Target type returned: `"sign_index"` (integer) or `"sign_gloss"` (string). |
-| `sequence_max_length` | `int` | `None` | `None` | Optional max frame sequence length setting. |
+| `sequence_max_length` | `int \| None` | `None` | Optional max frame sequence length setting. |
+| `apply_exclusions` | `bool` | `True` | Drop the recordings listed in `exclusions.py` (see [2.1.1](#211-exclusions-and-known-data-properties)). |
 
 ## 5. References & Papers
 
